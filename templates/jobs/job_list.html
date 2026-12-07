@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Browse Jobs | JobConnect{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">Available Job Vacancies</h2>
+    <p class="text-muted mb-0">Showing <strong>{{ total_results }}</strong> matching open position{{ total_results|pluralize }}</p>
+  </div>
+  {% if user.is_authenticated and user.is_staff %}
+    <a href="{% url 'jobs:admin_job_create' %}" class="btn btn-primary">
+      <i class="bi bi-plus-circle me-1"></i>Post New Job
+    </a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <!-- Filter Sidebar -->
+  <div class="col-lg-3">
+    <div class="card card-clean p-4 sticky-top" style="top: 84px;">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-sliders me-2"></i>Filter Jobs</h5>
+        <a href="{% url 'jobs:job_list' %}" class="small text-decoration-none">Reset</a>
+      </div>
+
+      <form method="get" action="{% url 'jobs:job_list' %}">
+        <div class="mb-3">
+          <label for="{{ form.q.id_for_label }}" class="form-label">Keyword</label>
+          {{ form.q }}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.skills.id_for_label }}" class="form-label">Skills</label>
+          {{ form.skills }}
+          <div class="form-text">Separate multiple skills with commas.</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.location.id_for_label }}" class="form-label">Location</label>
+          {{ form.location }}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.company.id_for_label }}" class="form-label">Company</label>
+          {{ form.company }}
+        </div>
+
+        <div class="mb-4">
+          <label for="{{ form.job_type.id_for_label }}" class="form-label">Job Type</label>
+          {{ form.job_type }}
+        </div>
+
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-search me-1"></i>Apply Filters
+          </button>
+          <a href="{% url 'jobs:job_list' %}" class="btn btn-outline-secondary btn-sm">Clear All</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Job Results -->
+  <div class="col-lg-9">
+    {% if page_obj %}
+      <div class="row g-3">
+        {% for job in page_obj %}
+          <div class="col-12">
+            <div class="card card-clean job-card p-4">
+              <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+                <div class="d-flex gap-3">
+                  <div class="company-avatar">{{ job.company|slice:":1"|upper }}</div>
+                  <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <h5 class="fw-bold mb-0">
+                        <a href="{% url 'jobs:job_detail' job.pk %}" class="text-decoration-none text-dark">
+                          {{ job.title }}
+                        </a>
+                      </h5>
+                      {% if job.pk in applied_job_ids %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                          <i class="bi bi-check2-circle me-1"></i>Applied
+                        </span>
+                      {% endif %}
+                    </div>
+                    <div class="text-muted fw-medium mt-1">{{ job.company }}</div>
+                    <div class="small text-muted mt-2 d-flex flex-wrap gap-3">
+                      <span><i class="bi bi-geo-alt me-1"></i>{{ job.location }}</span>
+                      <span><i class="bi bi-briefcase me-1"></i>{{ job.get_job_type_display }}</span>
+                      <span><i class="bi bi-bar-chart me-1"></i>{{ job.get_experience_level_display }}</span>
+                      {% if job.salary_range %}
+                        <span class="text-success fw-semibold"><i class="bi bi-cash-stack me-1"></i>{{ job.salary_range }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-md-column align-items-md-end justify-content-between gap-2">
+                  <a href="{% url 'jobs:job_detail' job.pk %}" class="btn btn-outline-primary btn-sm px-3">
+                    View Details
+                  </a>
+                  <span class="small text-muted">{{ job.created_at|date:"M d, Y" }}</span>
+                </div>
+              </div>
+
+              <p class="text-muted small mt-3 mb-2">{{ job.description|truncatewords:28 }}</p>
+
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+                <div>
+                  {% for skill in job.get_skills_list %}
+                    <a href="{% url 'jobs:job_list' %}?skills={{ skill|urlencode }}" class="skill-badge">{{ skill }}</a>
+                  {% endfor %}
+                </div>
+                {% if job.deadline %}
+                  <span class="small text-muted">
+                    <i class="bi bi-calendar-event me-1"></i>Apply by {{ job.deadline|date:"M d, Y" }}
+                  </span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+        <nav aria-label="Job pagination" class="mt-4">
+          <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Previous</span></li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+              <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ num }}">{{ num }}</a>
+              </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?{% if query_string %}{{ query_string }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Next</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="card card-clean p-5 text-center">
+        <i class="bi bi-search fs-1 text-muted mb-3"></i>
+        <h4 class="fw-bold">No matching jobs found</h4>
+        <p class="text-muted mb-3">Try broadening your skills, location, or company filter.</p>
+        <div>
+          <a href="{% url 'jobs:job_list' %}" class="btn btn-primary">Reset Search Filters</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

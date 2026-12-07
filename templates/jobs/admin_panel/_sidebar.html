@@ -1,0 +1,24 @@
+<div class="card card-clean p-3 admin-sidebar mb-4">
+  <div class="px-2 pb-2 mb-2 border-bottom">
+    <div class="small text-uppercase text-muted fw-bold">Admin Panel</div>
+    <div class="fw-bold">JobConnect Console</div>
+  </div>
+  <nav class="nav flex-column gap-1">
+    <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'jobs:admin_dashboard' %}">
+      <i class="bi bi-speedometer2 me-2"></i>Overview
+    </a>
+    <a class="nav-link {% if 'admin_job' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'jobs:admin_job_list' %}">
+      <i class="bi bi-briefcase me-2"></i>Manage Jobs
+    </a>
+    <a class="nav-link {% if 'admin_application' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'jobs:admin_application_list' %}">
+      <i class="bi bi-file-earmark-person me-2"></i>Applications
+    </a>
+    <a class="nav-link {% if 'admin_user' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'jobs:admin_user_list' %}">
+      <i class="bi bi-people me-2"></i>Registered Users
+    </a>
+  </nav>
+  <hr>
+  <a href="{% url 'jobs:admin_job_create' %}" class="btn btn-primary btn-sm w-100">
+    <i class="bi bi-plus-circle me-1"></i>Add New Job
+  </a>
+</div>

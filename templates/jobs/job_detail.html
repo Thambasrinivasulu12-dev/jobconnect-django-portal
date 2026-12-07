@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ job.title }} at {{ job.company }} | JobConnect{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{% url 'jobs:job_list' %}" class="text-decoration-none small">
+    <i class="bi bi-arrow-left me-1"></i>Back to All Jobs
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card card-clean p-4 p-md-5">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+          <div class="company-avatar" style="width: 56px; height: 56px; font-size: 1.4rem;">
+            {{ job.company|slice:":1"|upper }}
+          </div>
+          <div>
+            <h2 class="fw-bold mb-1">{{ job.title }}</h2>
+            <div class="text-muted fs-6">{{ job.company }} &bull; {{ job.location }}</div>
+          </div>
+        </div>
+        {% if not job.is_active %}
+          <span class="badge bg-secondary">Closed</span>
+        {% elif job.is_deadline_passed %}
+          <span class="badge bg-danger">Deadline Passed</span>
+        {% else %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">Open</span>
+        {% endif %}
+      </div>
+
+      <div class="row g-3 p-3 bg-light rounded border mb-4 small">
+        <div class="col-6 col-md-3">
+          <div class="text-muted">Job Type</div>
+          <div class="fw-semibold">{{ job.get_job_type_display }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-muted">Experience</div>
+          <div class="fw-semibold">{{ job.get_experience_level_display }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-muted">Compensation</div>
+          <div class="fw-semibold">{{ job.salary_range|default:"Competitive" }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-muted">Deadline</div>
+          <div class="fw-semibold">{{ job.deadline|date:"M d, Y"|default:"Open until filled" }}</div>
+        </div>
+      </div>
+
+      <h5 class="fw-bold mb-2">Required Skills</h5>
+      <div class="mb-4">
+        {% for skill in job.get_skills_list %}
+          <a href="{% url 'jobs:job_list' %}?skills={{ skill|urlencode }}" class="skill-badge">{{ skill }}</a>
+        {% endfor %}
+      </div>
+
+      <h5 class="fw-bold mb-2">Job Description</h5>
+      <div class="text-secondary mb-4" style="white-space: pre-line;">{{ job.description }}</div>
+
+      {% if job.get_responsibilities_list %}
+        <h5 class="fw-bold mb-2">Key Responsibilities</h5>
+        <ul class="text-secondary mb-0">
+          {% for item in job.get_responsibilities_list %}
+            <li class="mb-1">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Action Sidebar -->
+  <div class="col-lg-4">
+    <div class="card card-clean p-4 mb-4">
+      <h5 class="fw-bold mb-3">Application Action</h5>
+
+      {% if existing_application %}
+        <div class="alert alert-info mb-3">
+          <div class="fw-semibold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Already Applied</div>
+          <div class="small">
+            Applied on {{ existing_application.applied_at|date:"M d, Y" }}<br>
+            Status:
+            <span class="badge bg-{{ existing_application.status_badge_class }} ms-1">
+              {{ existing_application.get_status_display }}
+            </span>
+          </div>
+        </div>
+        <a href="{% url 'jobs:my_applications' %}" class="btn btn-outline-primary w-100">
+          Track My Applications
+        </a>
+      {% elif not job.is_open_for_applications %}
+        <div class="alert alert-warning mb-0">
+          This position is currently closed for new applications.
+        </div>
+      {% elif user.is_authenticated %}
+        <p class="text-muted small mb-3">
+          Ready to apply for <strong>{{ job.title }}</strong>? Submit your resume and cover note in one step.
+        </p>
+        <a href="{% url 'jobs:apply_job' job.pk %}" class="btn btn-primary w-100 py-2 fw-semibold">
+          <i class="bi bi-send-fill me-1"></i>Apply Now
+        </a>
+      {% else %}
+        <p class="text-muted small mb-3">
+          Sign in or register an account to apply for this job and track your status.
+        </p>
+        <a href="{% url 'accounts:login' %}?next={% url 'jobs:apply_job' job.pk %}" class="btn btn-primary w-100 mb-2">
+          Login to Apply
+        </a>
+        <a href="{% url 'accounts:register' %}" class="btn btn-outline-primary w-100">
+          Create Free Account
+        </a>
+      {% endif %}
+
+      <hr class="my-3">
+      <div class="small text-muted">
+        <div><i class="bi bi-calendar3 me-2"></i>Posted: {{ job.created_at|date:"M d, Y" }}</div>
+        <div class="mt-1"><i class="bi bi-building me-2"></i>Company: {{ job.company }}</div>
+      </div>
+    </div>
+
+    {% if related_jobs %}
+      <div class="card card-clean p-4">
+        <h6 class="fw-bold mb-3">Similar Opportunities</h6>
+        <div class="d-flex flex-column gap-3">
+          {% for rel in related_jobs %}
+            <div class="border-bottom pb-2">
+              <a href="{% url 'jobs:job_detail' rel.pk %}" class="fw-semibold text-decoration-none d-block">
+                {{ rel.title }}
+              </a>
+              <div class="small text-muted">{{ rel.company }} &bull; {{ rel.location }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

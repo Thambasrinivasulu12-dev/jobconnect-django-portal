@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ target_user.get_full_name|default:target_user.username }} | User Details{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-3">
+    {% include 'jobs/admin_panel/_sidebar.html' %}
+  </div>
+
+  <div class="col-lg-9">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="fw-bold mb-0">Candidate Profile</h2>
+      <a href="{% url 'jobs:admin_user_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>All Users
+      </a>
+    </div>
+
+    <div class="card card-clean p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h4 class="fw-bold mb-1">{{ target_user.get_full_name|default:target_user.username }}</h4>
+          <div class="text-muted small">@{{ target_user.username }} &bull; {{ target_user.email }}</div>
+        </div>
+        {% if target_user.profile.resume %}
+          <a href="{{ target_user.profile.resume.url }}" target="_blank" class="btn btn-primary btn-sm">
+            <i class="bi bi-download me-1"></i>Download Resume
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="row g-3 small mb-3">
+        <div class="col-md-6"><strong>Headline:</strong> {{ target_user.profile.headline|default:"Not set" }}</div>
+        <div class="col-md-6"><strong>Phone:</strong> {{ target_user.profile.phone|default:"Not set" }}</div>
+        <div class="col-md-6"><strong>Location:</strong> {{ target_user.profile.location|default:"Not set" }}</div>
+        <div class="col-md-6"><strong>Experience:</strong> {{ target_user.profile.experience_years }} year(s)</div>
+        <div class="col-12"><strong>Education:</strong> {{ target_user.profile.education|default:"Not set" }}</div>
+        <div class="col-12"><strong>Skills:</strong> {{ target_user.profile.skills|default:"Not set" }}</div>
+      </div>
+
+      {% if target_user.profile.bio %}
+        <div class="p-3 bg-light rounded border small">
+          <strong>Bio:</strong> {{ target_user.profile.bio }}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card card-clean p-4">
+      <h5 class="fw-bold mb-3">Application History ({{ user_applications|length }})</h5>
+      {% if user_applications %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Applied On</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for app in user_applications %}
+                <tr>
+                  <td class="fw-semibold">{{ app.job.title }}</td>
+                  <td>{{ app.job.company }}</td>
+                  <td class="small">{{ app.applied_at|date:"M d, Y" }}</td>
+                  <td><span class="badge bg-{{ app.status_badge_class }}">{{ app.get_status_display }}</span></td>
+                  <td class="text-end">
+                    <a href="{% url 'jobs:admin_application_detail' app.pk %}" class="btn btn-outline-primary btn-sm">Review</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">This user has not submitted any job applications yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

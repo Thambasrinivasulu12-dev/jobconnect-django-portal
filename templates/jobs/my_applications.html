@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}My Applications | JobConnect{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+  <div>
+    <h2 class="fw-bold mb-1">My Job Applications</h2>
+    <p class="text-muted mb-0">Track the live status of every role you have applied to.</p>
+  </div>
+  <a href="{% url 'jobs:job_list' %}" class="btn btn-primary">
+    <i class="bi bi-search me-1"></i>Find More Jobs
+  </a>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2">
+    <a href="{% url 'jobs:my_applications' %}" class="text-decoration-none">
+      <div class="card card-clean p-3 text-center {% if not selected_status %}border-primary{% endif %}">
+        <div class="fs-4 fw-bold text-dark">{{ status_counts.total }}</div>
+        <div class="small text-muted">Total</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-2">
+    <a href="?status=applied" class="text-decoration-none">
+      <div class="card card-clean p-3 text-center {% if selected_status == 'applied' %}border-primary{% endif %}">
+        <div class="fs-4 fw-bold text-primary">{{ status_counts.applied }}</div>
+        <div class="small text-muted">Applied</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-2">
+    <a href="?status=under_review" class="text-decoration-none">
+      <div class="card card-clean p-3 text-center {% if selected_status == 'under_review' %}border-info{% endif %}">
+        <div class="fs-4 fw-bold text-info">{{ status_counts.under_review }}</div>
+        <div class="small text-muted">Under Review</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-2">
+    <a href="?status=shortlisted" class="text-decoration-none">
+      <div class="card card-clean p-3 text-center {% if selected_status == 'shortlisted' %}border-warning{% endif %}">
+        <div class="fs-4 fw-bold text-warning">{{ status_counts.shortlisted }}</div>
+        <div class="small text-muted">Shortlisted</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-2">
+    <a href="?status=interview" class="text-decoration-none">
+      <div class="card card-clean p-3 text-center {% if selected_status == 'interview' %}border-dark{% endif %}">
+        <div class="fs-4 fw-bold text-dark">{{ status_counts.interview }}</div>
+        <div class="small text-muted">Interview</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-2">
+    <a href="?status=hired" class="text-decoration-none">
+      <div class="card card-clean p-3 text-center {% if selected_status == 'hired' %}border-success{% endif %}">
+        <div class="fs-4 fw-bold text-success">{{ status_counts.hired }}</div>
+        <div class="small text-muted">Hired</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+{% if applications %}
+  <div class="card card-clean overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Job Role</th>
+            <th>Company &amp; Location</th>
+            <th>Applied On</th>
+            <th>Resume</th>
+            <th>Status</th>
+            <th>Recruiter Notes</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in applications %}
+            <tr>
+              <td>
+                <a href="{% url 'jobs:job_detail' app.job.pk %}" class="fw-semibold text-decoration-none">
+                  {{ app.job.title }}
+                </a>
+                <div class="small text-muted">{{ app.job.get_job_type_display }}</div>
+              </td>
+              <td>
+                <div class="fw-medium">{{ app.job.company }}</div>
+                <div class="small text-muted">{{ app.job.location }}</div>
+              </td>
+              <td class="small">{{ app.applied_at|date:"M d, Y" }}</td>
+              <td class="small">
+                {% if app.get_effective_resume %}
+                  <a href="{{ app.get_effective_resume.url }}" target="_blank" class="text-decoration-none">
+                    <i class="bi bi-file-earmark-arrow-down me-1"></i>{{ app.resume_filename|truncatechars:22 }}
+                  </a>
+                {% else %}
+                  <span class="text-muted">N/A</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge bg-{{ app.status_badge_class }} px-2 py-1">
+                  {{ app.get_status_display }}
+                </span>
+              </td>
+              <td class="small text-muted" style="max-width: 240px;">
+                {{ app.admin_notes|default:"Waiting for recruiter review." }}
+              </td>
+              <td class="text-end">
+                {% if app.status == 'applied' or app.status == 'under_review' %}
+                  <form method="post" action="{% url 'jobs:withdraw_application' app.pk %}" class="d-inline" data-confirm="Withdraw your application for {{ app.job.title }}?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Withdraw</button>
+                  </form>
+                {% else %}
+                  <a href="{% url 'jobs:job_detail' app.job.pk %}" class="btn btn-outline-secondary btn-sm">View Job</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="card card-clean p-5 text-center">
+    <i class="bi bi-inbox fs-1 text-muted mb-3"></i>
+    <h4 class="fw-bold">No applications found</h4>
+    <p class="text-muted mb-3">
+      {% if selected_status %}
+        You have no applications in this status.
+      {% else %}
+        You haven't applied for any jobs yet. Start exploring open roles!
+      {% endif %}
+    </p>
+    <div>
+      <a href="{% url 'jobs:job_list' %}" class="btn btn-primary">Browse Available Jobs</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

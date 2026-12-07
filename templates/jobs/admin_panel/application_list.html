@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}All Applications | Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-3">
+    {% include 'jobs/admin_panel/_sidebar.html' %}
+  </div>
+
+  <div class="col-lg-9">
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1">Candidate Applications</h2>
+      <p class="text-muted mb-0">Review resumes, filter by job or status, and update hiring progress.</p>
+    </div>
+
+    <!-- Filters -->
+    <form method="get" class="card card-clean p-3 mb-4">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Candidate name, email, or job...">
+        </div>
+        <div class="col-md-3">
+          <select name="job" class="form-select">
+            <option value="">All Jobs</option>
+            {% for j in jobs_for_filter %}
+              <option value="{{ j.pk }}" {% if selected_job == j.pk|stringformat:"s" %}selected{% endif %}>
+                {{ j.title }} ({{ j.company }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            {% for code, label in status_choices %}
+              <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+          <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+          <a href="{% url 'jobs:admin_application_list' %}" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
+        </div>
+      </div>
+    </form>
+
+    {% if applications %}
+      <div class="card card-clean overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Applicant</th>
+                <th>Job</th>
+                <th>Applied On</th>
+                <th>Resume</th>
+                <th>Status</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for app in applications %}
+                <tr>
+                  <td>
+                    <a href="{% url 'jobs:admin_user_detail' app.applicant.pk %}" class="fw-semibold text-decoration-none">
+                      {{ app.applicant.get_full_name|default:app.applicant.username }}
+                    </a>
+                    <div class="small text-muted">{{ app.applicant.email }}</div>
+                  </td>
+                  <td>
+                    <div class="fw-medium">{{ app.job.title }}</div>
+                    <div class="small text-muted">{{ app.job.company }}</div>
+                  </td>
+                  <td class="small">{{ app.applied_at|date:"M d, Y" }}</td>
+                  <td class="small">
+                    {% if app.get_effective_resume %}
+                      <a href="{{ app.get_effective_resume.url }}" target="_blank" class="text-decoration-none">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>Download
+                      </a>
+                    {% else %}
+                      <span class="text-muted">None</span>
+                    {% endif %}
+                  </td>
+                  <td><span class="badge bg-{{ app.status_badge_class }}">{{ app.get_status_display }}</span></td>
+                  <td class="text-end">
+                    <a href="{% url 'jobs:admin_application_detail' app.pk %}" class="btn btn-outline-primary btn-sm">
+                      Review &amp; Update
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="card card-clean p-5 text-center">
+        <h5 class="fw-bold">No applications match your filter</h5>
+        <p class="text-muted mb-0">Try clearing filters or wait for candidates to apply.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
